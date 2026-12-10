@@ -82,6 +82,8 @@
   @keyframes ban{0%{opacity:0;transform:scale(.5)}15%{opacity:1;transform:scale(1.15)}25%{transform:scale(1)}85%{opacity:1}100%{opacity:0}}
   .conf{position:fixed;top:-1rem;width:.6rem;height:1rem;z-index:29;pointer-events:none;animation:fall linear forwards}
   @keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+  #install{display:none;margin-top:1rem;padding:.6rem 1.2rem;border-radius:999px;font-size:.85rem;color:#e7d450;background:transparent;border:1px solid rgba(231,212,80,.5)}
+  #iosHint{display:none;margin-top:1rem;font-size:.8rem;opacity:.7}
 </style>
 </head>
 <body>
@@ -93,6 +95,8 @@
     <div id="tally"></div>
     <button id="plus">+1 Asked again!</button>
     <button id="minus">Oh shit, undo 💩</button>
+    <button id="install">📲 Install app</button>
+    <div id="iosHint">📲 To install: tap <b>Share</b> → <b>Add to Home Screen</b></div>
     <div id="status">connecting…</div>
   </main>
   <div id="banner"></div>
@@ -187,6 +191,12 @@ refresh();
 // Poll slowly (30-40s, jittered) and only while the tab is visible, to stay under the rate limit.
 (function loop(){ setTimeout(() => { if (!document.hidden) refresh(); loop(); }, 30000 + Math.random() * 10000); })();
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+let deferred;
+const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; if (!standalone) $("install").style.display = "inline-block"; });
+$("install").onclick = async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; $("install").style.display = "none"; };
+addEventListener("appinstalled", () => { $("install").style.display = "none"; });
+if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !standalone) $("iosHint").style.display = "block";
 try { navigator.serviceWorker?.register("sw.js"); } catch (e) {}
 </script>
 </body>
