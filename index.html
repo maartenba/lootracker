@@ -151,7 +151,9 @@ async function hit(key) {
 $("plus").onclick = e => { pop(e); hit("asked"); };
 $("minus").onclick = () => hit("undone");
 refresh();
-setInterval(refresh, 10000); // keep team views in sync
+// Poll slowly (30-40s, jittered) and only while the tab is visible, to stay under the rate limit.
+(function loop(){ setTimeout(() => { if (!document.hidden) refresh(); loop(); }, 30000 + Math.random() * 10000); })();
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
 </script>
 </body>
 </html>
