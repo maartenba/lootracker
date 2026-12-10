@@ -75,8 +75,9 @@
   #flushtxt{position:absolute;bottom:18%;font:700 2rem Montserrat,sans-serif;color:#e7d450;opacity:0;letter-spacing:.2em}
   #loo.flush #flushtxt{animation:ft .9s ease-out}
   @keyframes ft{20%{opacity:1;transform:scale(1.2)}to{opacity:0;transform:scale(1)}}
-  #banner{white-space:nowrap;position:fixed;left:0;right:0;top:12%;text-align:center;font:800 clamp(1.5rem,7vw,2.6rem) Montserrat,sans-serif;color:#e7d450;z-index:30;
+  #banner{padding:0 .5rem;position:fixed;left:0;right:0;top:38%;text-align:center;font:800 clamp(1.5rem,7vw,2.6rem) Montserrat,sans-serif;color:#e7d450;z-index:30;
     pointer-events:none;opacity:0;text-shadow:0 4px 20px rgba(0,0,0,.6)}
+  #banner small{display:block;font-size:.45em;color:#fff;font-weight:600;margin-top:.3rem;letter-spacing:.05em}
   #banner.on{animation:ban 3s ease-out}
   @keyframes ban{0%{opacity:0;transform:scale(.5)}15%{opacity:1;transform:scale(1.15)}25%{transform:scale(1)}85%{opacity:1}100%{opacity:0}}
   .conf{position:fixed;top:-1rem;width:.6rem;height:1rem;z-index:29;pointer-events:none;animation:fall linear forwards}
@@ -140,7 +141,11 @@ function pop(e) {
   navigator.vibrate?.(30);
 }
 function celebrate(n){
-  const b=$("banner"); b.textContent="🎉 "+n+" and counting! 🎉"; b.classList.remove("on"); void b.offsetWidth; b.classList.add("on");
+  const names=[["👻","Ghost drop"],["🚽","Porcelain pilgrimage"],["💨","Code brown alert"],["🧻","Roll call"],["🌊","Flush hour"],
+    ["🏃","Gotta go!"],["👑","Throne room rush"],["💩","Number two on the list"],["🚨","Bladder emergency"],["🎺","Trumpet voluntary"],
+    ["🕵️","Loo detective on duty"],["🐢","Turtle head lookout"],["🧼","Wash your hands!"],["🛁","Plumber's nightmare"],["🏆","Loo legend"]];
+  const [em,txt]=names[(n/5-1)%names.length];
+  const b=$("banner"); b.innerHTML=em+" "+txt+"!<small>"+n+" asked so far</small>"; b.classList.remove("on"); void b.offsetWidth; b.classList.add("on");
   const cols=["#e7d450","#fff","#38bdf8","#f472b6","#4ade80"];
   for(let i=0;i<80;i++){
     const c=document.createElement("i"); c.className="conf";
