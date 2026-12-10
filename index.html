@@ -3,26 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css?family=Montserrat:400,700|Open+Sans" rel="stylesheet">
+<link rel="icon" href="favicon.png">
 <title>CloudBrew Loo Tracker</title>
 <style>
   *{box-sizing:border-box}
   body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:1rem;
-    font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#fff;
-    background:radial-gradient(circle at 20% 10%,#3a2c7a 0,transparent 50%),radial-gradient(circle at 80% 90%,#0e7490 0,transparent 50%),#14132b}
+    font-family:"Open Sans",system-ui,sans-serif;color:#fff;
+    background:radial-gradient(circle at 20% 0,#1a3394 0,transparent 55%),linear-gradient(160deg,#091b68,#050f4a 60%,#02051a)}
   .card{width:100%;max-width:26rem;text-align:center;padding:2rem 1.5rem;border-radius:2rem;
     background:rgba(255,255,255,.08);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.18);
     box-shadow:0 20px 60px rgba(0,0,0,.4)}
-  .emoji{font-size:3rem}
-  h1{font-size:1.3rem;font-weight:600;margin:.3rem 0 0}
+  .logo{width:6rem;height:6rem;border-radius:50%;box-shadow:0 0 0 3px #e7d450,0 8px 24px rgba(0,0,0,.4)}
+  h1{font-family:Montserrat,sans-serif;font-size:1.3rem;font-weight:700;margin:1rem 0 0}
   .sub{opacity:.6;font-size:.85rem;margin-top:.2rem}
-  #count{font-size:8rem;line-height:1;font-weight:800;margin:1.2rem 0;font-variant-numeric:tabular-nums;
-    background:linear-gradient(135deg,#fde68a,#f59e0b);-webkit-background-clip:text;background-clip:text;color:transparent;
+  #count{font-family:Montserrat,sans-serif;font-size:8rem;line-height:1;font-weight:800;margin:1.2rem 0;font-variant-numeric:tabular-nums;
+    color:#e7d450;
     transition:transform .15s}
   #count.bump{transform:scale(1.15)}
   button{font:inherit;border:0;cursor:pointer;transition:transform .1s,filter .2s}
   button:active{transform:scale(.95)}
-  #plus{width:100%;font-size:1.4rem;font-weight:700;padding:1.3rem;border-radius:1.2rem;color:#2a1a00;
-    background:linear-gradient(135deg,#fde68a,#f59e0b);box-shadow:0 8px 24px rgba(245,158,11,.4)}
+  #plus{width:100%;font-size:1.4rem;font-weight:700;padding:1.3rem;border-radius:1.2rem;color:#050f4a;font-family:Montserrat,sans-serif;
+    background:#e7d450;box-shadow:0 8px 24px rgba(231,212,80,.35)}
   #plus:hover{filter:brightness(1.08)}
   #minus{margin-top:.8rem;padding:.6rem 1.2rem;border-radius:999px;font-size:.9rem;color:#fff;background:rgba(255,255,255,.12)}
   #minus:hover{background:rgba(255,255,255,.2)}
@@ -32,7 +34,7 @@
 </head>
 <body>
   <main class="card">
-    <div class="emoji">🚻</div>
+    <img class="logo" src="logo.svg" alt="CloudBrew">
     <h1>"Where is the loo?"</h1>
     <div class="sub">CloudBrew request counter</div>
     <div id="count">…</div>
