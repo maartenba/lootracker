@@ -14,14 +14,14 @@
 <title>CloudBrew Loo Tracker</title>
 <style>
   *{box-sizing:border-box}
-  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:1rem;
+  body{margin:0;min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:1rem;
     font-family:"Open Sans",system-ui,sans-serif;color:#fff;
     background:radial-gradient(circle at 20% 0,#1a3394 0,transparent 55%),linear-gradient(160deg,#091b68,#050f4a 60%,#02051a)}
-  .card{width:100%;max-width:26rem;text-align:center;padding:2rem 1.5rem;border-radius:2rem;
+  .card{width:100%;max-width:26rem;text-align:center;padding:1.2rem 1.2rem 1rem;border-radius:2rem;
     background:rgba(255,255,255,.08);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.18);
     box-shadow:0 20px 60px rgba(0,0,0,.4)}
-  .logo{width:6rem;height:6rem;border-radius:50%;box-shadow:0 0 0 3px #e7d450,0 8px 24px rgba(0,0,0,.4)}
-  h1{font-family:Montserrat,sans-serif;font-size:1.3rem;font-weight:700;margin:1rem 0 0}
+  .logo{width:4.2rem;height:4.2rem;border-radius:50%;box-shadow:0 0 0 3px #e7d450,0 8px 24px rgba(0,0,0,.4)}
+  h1{font-family:Montserrat,sans-serif;font-size:1.15rem;font-weight:700;margin:.5rem 0 0}
   .sub{opacity:.6;font-size:.85rem;margin-top:.2rem}
   #count{font-family:Montserrat,sans-serif;font-size:8rem;line-height:1;font-weight:800;margin:1.2rem 0;font-variant-numeric:tabular-nums;
     color:#e7d450;
@@ -29,13 +29,13 @@
   #count.bump{transform:scale(1.15)}
   button{font:inherit;border:0;cursor:pointer;transition:transform .1s,filter .2s}
   button:active{transform:scale(.95)}
-  #plus{width:100%;font-size:1.4rem;font-weight:700;padding:1.3rem;border-radius:1.2rem;color:#050f4a;font-family:Montserrat,sans-serif;
+  #plus{width:100%;font-size:1.25rem;font-weight:700;padding:1rem;border-radius:1.2rem;color:#050f4a;font-family:Montserrat,sans-serif;
     background:#e7d450;box-shadow:0 8px 24px rgba(231,212,80,.35)}
   #plus:hover{filter:brightness(1.08)}
-  #minus{margin-top:.8rem;padding:.6rem 1.2rem;border-radius:999px;font-size:.9rem;color:#fff;background:rgba(255,255,255,.12)}
+  #minus{margin-top:.6rem;padding:.45rem 1rem;border-radius:999px;font-size:.9rem;color:#fff;background:rgba(255,255,255,.12)}
   #minus:disabled{opacity:.35;cursor:default}
   #minus:hover{background:rgba(255,255,255,.2)}
-  #status{opacity:.5;font-size:.8rem;margin-top:1.4rem}
+  #status{opacity:.5;font-size:.75rem;margin-top:.7rem}
   #status::before{content:"";display:inline-block;width:.5rem;height:.5rem;border-radius:50%;background:#4ade80;margin-right:.4rem}
   body::before,body::after{content:"";position:fixed;width:30rem;height:30rem;border-radius:50%;filter:blur(80px);opacity:.35;z-index:-1;animation:float 14s ease-in-out infinite alternate}
   body::before{background:#2a4bd7;top:-10rem;left:-8rem}
@@ -45,13 +45,13 @@
   @keyframes in{from{opacity:0;transform:translateY(1.5rem) scale(.97)}}
   .logo{animation:bob 4s ease-in-out infinite}
   @keyframes bob{50%{transform:translateY(-6px)}}
-  .ring{position:relative;width:15rem;height:15rem;margin:1.2rem auto;display:flex;align-items:center;justify-content:center;border-radius:50%;
-    background:radial-gradient(circle,rgba(231,212,80,.12),transparent 70%);border:2px dashed rgba(231,212,80,.35)}
-  .ring #count{margin:0;font-size:6.5rem}
+  .ring{position:relative;width:11.5rem;height:11.5rem;margin:.7rem auto;display:flex;align-items:center;justify-content:center;border-radius:50%;
+    background:radial-gradient(circle,rgba(231,212,80,.12),transparent 70%)}
+  .ring #count{margin:0;font-size:5rem;position:relative}
   .ring.pulse{animation:pulse .5s ease-out}
   @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(231,212,80,.6)}100%{box-shadow:0 0 0 2.5rem rgba(231,212,80,0)}}
   #plus{position:relative;overflow:hidden}
-  #tally{min-height:1.6rem;margin-top:.4rem;opacity:.7;letter-spacing:.15em;word-break:break-all}
+  #tally{display:none;opacity:.7;letter-spacing:.15em;word-break:break-all}
   .pop{position:fixed;pointer-events:none;font-size:1.8rem;animation:rise 1s ease-out forwards;z-index:9}
   @keyframes rise{to{transform:translate(var(--x),-9rem) rotate(var(--r));opacity:0}}
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important} #banner.on{opacity:1}}
@@ -87,15 +87,15 @@
   #install{display:none;margin-top:1rem;padding:.6rem 1.2rem;border-radius:999px;font-size:.85rem;color:#e7d450;background:transparent;border:1px solid rgba(231,212,80,.5)}
   #iosHint{display:none;margin-top:1rem;font-size:.8rem;opacity:.7}
   /* badge shelf */
-  #shelfwrap{margin-top:1.2rem}
-  #shelftitle{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;opacity:.6;margin-bottom:.5rem}
-  #shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(2.4rem,1fr));gap:.35rem}
-  .badge{font-size:1.4rem;line-height:2.4rem;height:2.4rem;border-radius:.7rem;background:rgba(255,255,255,.07);cursor:default}
+  #shelfwrap{margin-top:.7rem}
+  #shelftitle{font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;opacity:.6;margin-bottom:.35rem}
+  #shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(2rem,1fr));gap:.25rem}
+  .badge{font-size:1.15rem;line-height:2rem;height:2rem;border-radius:.6rem;background:rgba(255,255,255,.07);cursor:default}
   .badge.locked{filter:grayscale(1) brightness(0);opacity:.25}
   .badge.on{background:rgba(231,212,80,.18);box-shadow:inset 0 0 0 1px rgba(231,212,80,.5)}
   .badge.new{animation:badgein .8s cubic-bezier(.2,1.6,.4,1)}
   @keyframes badgein{from{transform:scale(0) rotate(-90deg)}}
-  #badgename{min-height:1.2rem;font-size:.8rem;margin-top:.5rem;opacity:.8}
+  #badgename{min-height:1rem;font-size:.78rem;margin-top:.3rem;opacity:.8}
   /* button feel */
   #plus{box-shadow:0 6px 0 #b9a62a,0 14px 24px rgba(231,212,80,.3);transition:transform .08s,box-shadow .08s,filter .2s}
   #plus:active{transform:translateY(5px) scale(.99);box-shadow:0 1px 0 #b9a62a,0 4px 10px rgba(231,212,80,.3)}
@@ -106,7 +106,7 @@
   #cool.run{animation:cool 1s linear}
   @keyframes cool{from{width:100%}to{width:0}}
   /* last asked + theme toggle */
-  #last{font-size:.8rem;opacity:.75;margin-top:.9rem}
+  #last{font-size:.8rem;opacity:.75;margin-top:.7rem}
   #theme{position:absolute;top:1rem;right:1rem;width:2.4rem;height:2.4rem;padding:0;border-radius:50%;font-size:1.1rem;background:rgba(255,255,255,.12)}
   /* light theme */
   html[data-theme=light] body{color:#091b68;background:radial-gradient(circle at 20% 0,#fff6c2 0,transparent 55%),linear-gradient(160deg,#f4f7ff,#dfe8ff 60%,#c9d6ff)}
@@ -121,6 +121,14 @@
   html[data-theme=light] #install{color:#091b68;border-color:rgba(9,27,104,.4)}
   html[data-theme=light] #banner{color:#091b68;text-shadow:0 2px 12px rgba(255,255,255,.9)}
   html[data-theme=light] #banner small{color:#091b68}
+  #prog{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
+  #prog circle{fill:none;stroke-width:5;stroke-linecap:round}
+  #prog .track{stroke:rgba(231,212,80,.22);stroke-dasharray:2 7}
+  #prog .bar{stroke:#e7d450;stroke-dasharray:var(--len) 999;transition:stroke-dasharray .7s cubic-bezier(.3,.8,.3,1);filter:drop-shadow(0 0 6px rgba(231,212,80,.6))}
+  .ring.close #prog .bar{animation:glow 1.2s ease-in-out infinite alternate}
+  @keyframes glow{to{filter:drop-shadow(0 0 14px #e7d450) drop-shadow(0 0 4px #fff)}}
+  html[data-theme=light] #prog .track{stroke:rgba(9,27,104,.25)}
+  html[data-theme=light] #prog .bar{stroke:#c9ad00}
 </style>
 </head>
 <body>
@@ -129,12 +137,14 @@
     <img class="logo" src="logo.svg" alt="CloudBrew">
     <h1>"Where is the loo?"</h1>
     <div class="sub">CloudBrew request counter</div>
-    <div class="ring" id="ring"><div id="count">…</div></div>
+    <div class="ring" id="ring">
+      <svg id="prog" viewBox="0 0 100 100" aria-hidden="true"><circle class="track" cx="50" cy="50" r="47"/><circle class="bar" id="bar" cx="50" cy="50" r="47" style="--len:0px"/></svg>
+      <div id="count">…</div></div>
     <div id="tally"></div>
     <button id="plus"><span id="cool"></span><span class="label">+1 Asked again!</span></button>
     <div id="last">Waiting for the next request…</div>
     <div id="shelfwrap"><div id="shelftitle">🏅 Achievements <span id="round"></span></div><div id="shelf"></div><div id="badgename"></div></div>
-    <button id="minus" style="margin-top:1.2rem">Oh shit, undo 💩</button>
+    <button id="minus" style="margin-top:.6rem">Oh shit, undo 💩</button>
     <button id="install">📲 Install app</button>
     <div id="iosHint">📲 To install: tap <b>Share</b> → <b>Add to Home Screen</b></div>
     <div id="status">connecting…</div>
@@ -212,7 +222,13 @@ function playLoo(){
   setTimeout(()=>{l.classList.remove("fill");l.classList.add("flush")},1600);
   setTimeout(()=>{l.className=""; looBusy=false},2800);
 }
+function renderProgress(total) {
+  const C = 2 * Math.PI * 47, step = total % STEP;
+  $("bar").style.setProperty("--len", (step / STEP * C) + "px");
+  $("ring").classList.toggle("close", total > 0 && step === STEP - 1);   // one ask from the next badge
+}
 function renderShelf(count, justUnlocked) {
+  renderProgress(count);
   const k = Math.floor(count / STEP);                  // achievements earned in total
   const cycle = k > 0 ? Math.floor((k - 1) / names.length) : 0;
   const unlocked = k === 0 ? 0 : ((k - 1) % names.length) + 1;
