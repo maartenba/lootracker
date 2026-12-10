@@ -30,6 +30,24 @@
   #minus:hover{background:rgba(255,255,255,.2)}
   #status{opacity:.5;font-size:.8rem;margin-top:1.4rem}
   #status::before{content:"";display:inline-block;width:.5rem;height:.5rem;border-radius:50%;background:#4ade80;margin-right:.4rem}
+  body::before,body::after{content:"";position:fixed;width:30rem;height:30rem;border-radius:50%;filter:blur(80px);opacity:.35;z-index:-1;animation:float 14s ease-in-out infinite alternate}
+  body::before{background:#2a4bd7;top:-10rem;left:-8rem}
+  body::after{background:#e7d450;opacity:.12;bottom:-12rem;right:-8rem;animation-delay:-7s}
+  @keyframes float{to{transform:translate(4rem,3rem) scale(1.2)}}
+  .card{position:relative;animation:in .6s cubic-bezier(.2,.8,.2,1)}
+  @keyframes in{from{opacity:0;transform:translateY(1.5rem) scale(.97)}}
+  .logo{animation:bob 4s ease-in-out infinite}
+  @keyframes bob{50%{transform:translateY(-6px)}}
+  .ring{position:relative;width:15rem;height:15rem;margin:1.2rem auto;display:flex;align-items:center;justify-content:center;border-radius:50%;
+    background:radial-gradient(circle,rgba(231,212,80,.12),transparent 70%);border:2px dashed rgba(231,212,80,.35)}
+  .ring #count{margin:0;font-size:6.5rem}
+  .ring.pulse{animation:pulse .5s ease-out}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(231,212,80,.6)}100%{box-shadow:0 0 0 2.5rem rgba(231,212,80,0)}}
+  #plus{position:relative;overflow:hidden}
+  #tally{min-height:1.6rem;margin-top:.4rem;opacity:.7;letter-spacing:.15em;word-break:break-all}
+  .pop{position:fixed;pointer-events:none;font-size:1.8rem;animation:rise 1s ease-out forwards;z-index:9}
+  @keyframes rise{to{transform:translate(var(--x),-9rem) rotate(var(--r));opacity:0}}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
 </style>
 </head>
 <body>
@@ -37,7 +55,8 @@
     <img class="logo" src="logo.svg" alt="CloudBrew">
     <h1>"Where is the loo?"</h1>
     <div class="sub">CloudBrew request counter</div>
-    <div id="count">…</div>
+    <div class="ring" id="ring"><div id="count">…</div></div>
+    <div id="tally"></div>
     <button id="plus">+1 Asked again!</button>
     <button id="minus">Undo last</button>
     <div id="status">connecting…</div>
@@ -54,11 +73,23 @@ const get = async (verb, key) => {
   if (r.status === 404) return 0;           // not created yet
   return (await r.json()).value ?? 0;
 };
+// tally marks: groups of 5 shown as 𝍷 style "||||/" -> use simple strike groups
+const tally = n => n<=0 ? "" : "卌 ".repeat(Math.min(Math.floor(n/5),12)) + "|".repeat(n%5) + (n>60?" …":"");
+function pop(e) {
+  const rect = e.currentTarget.getBoundingClientRect();
+  for (let i=0;i<8;i++){
+    const p=document.createElement("span"); p.className="pop"; p.textContent=["🚽","🚻","🧻","💦"][i%4];
+    p.style.left=(rect.left+rect.width/2)+"px"; p.style.top=(rect.top)+"px";
+    p.style.setProperty("--x",(Math.random()*16-8)+"rem"); p.style.setProperty("--r",(Math.random()*120-60)+"deg");
+    document.body.appendChild(p); setTimeout(()=>p.remove(),1000);
+  }
+  navigator.vibrate?.(30);
+}
 async function refresh() {
   try {
     const [a, u] = await Promise.all([get("get", "asked"), get("get", "undone")]);
     const c = $("count"), n = String(a - u);
-    if (c.textContent !== n) { c.textContent = n; c.classList.add("bump"); setTimeout(() => c.classList.remove("bump"), 150); }
+    if (c.textContent !== n) { c.textContent = n; c.classList.add("bump"); const r=$("ring"); r.classList.remove("pulse"); void r.offsetWidth; r.classList.add("pulse"); $("tally").textContent = tally(a-u); setTimeout(() => c.classList.remove("bump"), 150); }
     $("status").textContent = "synced " + new Date().toLocaleTimeString();
   } catch (e) { $("status").textContent = "offline – retrying…"; }
 }
@@ -66,10 +97,10 @@ async function hit(key) {
   try { await get("hit", key); } catch (e) {}
   refresh();
 }
-$("plus").onclick = () => hit("asked");
+$("plus").onclick = e => { pop(e); hit("asked"); };
 $("minus").onclick = () => hit("undone");
 refresh();
-setInterval(refresh, 5000); // keep team views in sync
+setInterval(refresh, 10000); // keep team views in sync
 </script>
 </body>
 </html>
