@@ -48,6 +48,18 @@
   .pop{position:fixed;pointer-events:none;font-size:1.8rem;animation:rise 1s ease-out forwards;z-index:9}
   @keyframes rise{to{transform:translate(var(--x),-9rem) rotate(var(--r));opacity:0}}
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
+  #loo{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:20;opacity:0;
+    background:rgba(5,15,74,.55);backdrop-filter:blur(3px);transition:opacity .25s}
+  #loo.on{opacity:1}
+  #loo svg{width:min(70vw,16rem);filter:drop-shadow(0 12px 30px rgba(0,0,0,.5));transform:scale(.8);transition:transform .3s}
+  #loo.on svg{transform:scale(1)}
+  #water{transform:translateY(100px)}
+  #loo.fill #water{transform:translateY(0);transition:transform 1.3s cubic-bezier(.3,.6,.4,1)}
+  #loo.flush #water{transform:translateY(100px);transition:transform .7s ease-in}
+  #loo.flush #bowlwrap{animation:shake .12s 5}
+  @keyframes shake{50%{transform:translateX(3px)}}
+  #wave{animation:wave 1s linear infinite}
+  @keyframes wave{to{transform:translateX(-40px)}}
 </style>
 </head>
 <body>
@@ -61,6 +73,22 @@
     <button id="minus">Undo last</button>
     <div id="status">connecting…</div>
   </main>
+  <div id="loo" aria-hidden="true">
+    <svg viewBox="0 0 160 200">
+      <defs><clipPath id="bowl"><path d="M25 100 H135 C135 150 110 172 80 172 C50 172 25 150 25 100Z"/></clipPath></defs>
+      <rect x="40" y="10" width="80" height="60" rx="10" fill="#fff"/>
+      <rect x="68" y="22" width="24" height="8" rx="4" fill="#e7d450"/>
+      <g id="bowlwrap">
+        <rect x="15" y="70" width="130" height="30" rx="12" fill="#fff"/>
+        <path d="M25 100 H135 C135 150 110 172 80 172 C50 172 25 150 25 100Z" fill="#dbe4ff"/>
+        <g clip-path="url(#bowl)"><g id="water"><g id="wave">
+          <path d="M-40 98 q10 -8 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 V190 H-40Z" fill="#38bdf8"/>
+        </g></g></g>
+        <path d="M60 172 H100 V186 H60Z" fill="#fff"/>
+        <rect x="45" y="186" width="70" height="10" rx="4" fill="#fff"/>
+      </g>
+    </svg>
+  </div>
 <script>
 // Shared counters via abacus.jasoncameron.dev (free, no account/key needed).
 // Everyone using the same NAMESPACE sees the same count. Change it to something unique.
@@ -85,11 +113,20 @@ function pop(e) {
   }
   navigator.vibrate?.(30);
 }
+let looBusy=false;
+function playLoo(){
+  if(looBusy) return; looBusy=true;
+  const l=$("loo"); l.className="on";
+  setTimeout(()=>l.classList.add("fill"),50);
+  setTimeout(()=>{l.classList.remove("fill");l.classList.add("flush")},1700);
+  setTimeout(()=>{l.className=""; looBusy=false},2600);
+}
 async function refresh() {
   try {
     const [a, u] = await Promise.all([get("get", "asked"), get("get", "undone")]);
     const c = $("count"), n = String(a - u);
-    if (c.textContent !== n) { c.textContent = n; c.classList.add("bump"); const r=$("ring"); r.classList.remove("pulse"); void r.offsetWidth; r.classList.add("pulse"); $("tally").textContent = tally(a-u); setTimeout(() => c.classList.remove("bump"), 150); }
+    const prev = parseInt(c.textContent, 10);
+    if (c.textContent !== n) { c.textContent = n; c.classList.add("bump"); if (prev < a - u) playLoo(); const r=$("ring"); r.classList.remove("pulse"); void r.offsetWidth; r.classList.add("pulse"); $("tally").textContent = tally(a-u); setTimeout(() => c.classList.remove("bump"), 150); }
     $("status").textContent = "synced " + new Date().toLocaleTimeString();
   } catch (e) { $("status").textContent = "offline – retrying…"; }
 }
