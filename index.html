@@ -278,7 +278,25 @@ addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e;
 $("install").onclick = async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; $("install").style.display = "none"; };
 addEventListener("appinstalled", () => { $("install").style.display = "none"; });
 if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !standalone) $("iosHint").style.display = "block";
-try { navigator.serviceWorker?.register("sw.js"); } catch (e) {}
+// Service worker: check for updates often and reload once when a new version takes over.
+try {
+  const sw = navigator.serviceWorker;
+  if (sw) {
+    const hadController = !!sw.controller;       // don't reload on the very first install
+    let reloading = false;
+    sw.addEventListener("controllerchange", () => {
+      if (!hadController || reloading) return;
+      reloading = true;
+      const go = () => looBusy || $("banner").classList.contains("on") ? setTimeout(go, 1000) : location.reload();
+      go();                                       // wait until no animation is running
+    });
+    sw.register("sw.js", { updateViaCache: "none" }).then(reg => {
+      const check = () => reg.update().catch(() => {});
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
+      setInterval(check, 5 * 60 * 1000);          // and every 5 minutes while open
+    });
+  }
+} catch (e) {}
 </script>
 </body>
 </html>
