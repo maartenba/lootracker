@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CloudBrew Loo Tracker</title>
+<style>
+  body{font-family:system-ui,sans-serif;text-align:center;margin:0;padding:2rem 1rem;background:#1b1b2f;color:#fff}
+  h1{font-size:1.4rem;margin:0}
+  #count{font-size:7rem;font-weight:700;margin:1rem 0}
+  button{font-size:1.6rem;border:0;border-radius:1rem;padding:1.2rem 2rem;margin:.4rem;cursor:pointer;background:#f6b93b}
+  button:active{transform:scale(.96)}
+  #minus{font-size:1rem;background:#555;color:#fff;padding:.6rem 1rem}
+  #status{opacity:.6;font-size:.85rem;margin-top:1.5rem}
+</style>
+</head>
+<body>
+  <h1>🚻 "Where is the loo?"</h1>
+  <div id="count">…</div>
+  <button id="plus">+1 Asked again!</button><br>
+  <button id="minus">−1 (oops)</button>
+  <div id="status">connecting…</div>
+<script>
+// Shared counter via counterapi.dev (no account needed). Everyone using the same
+// NAMESPACE/NAME sees the same count. Change NAMESPACE to something unique to you.
+const NAMESPACE = "cloudbrew-2026-loo-tracker";
+const NAME = "where-is-the-loo";
+const BASE = `https://api.counterapi.dev/v1/${NAMESPACE}/${NAME}`;
+const $ = id => document.getElementById(id);
+
+async function call(path) {
+  try {
+    const r = await fetch(BASE + path);
+    const j = await r.json();
+    if (typeof j.count === "number") {
+      $("count").textContent = j.count;
+      $("status").textContent = "synced " + new Date().toLocaleTimeString();
+    }
+  } catch (e) { $("status").textContent = "offline – retrying…"; }
+}
+$("plus").onclick = () => call("/up");
+$("minus").onclick = () => call("/down");
+call("/");              // first read (counter is created on first +1)
+setInterval(() => call("/"), 5000); // keep team views in sync
+</script>
+</body>
+</html>
