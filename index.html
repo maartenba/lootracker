@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css?family=Montserrat:400,700|Open+Sans" rel="stylesheet">
 <link rel="icon" href="favicon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#091b68">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Loo Tracker">
 <title>CloudBrew Loo Tracker</title>
 <style>
   *{box-sizing:border-box}
@@ -70,6 +75,12 @@
   #flushtxt{position:absolute;bottom:18%;font:700 2rem Montserrat,sans-serif;color:#e7d450;opacity:0;letter-spacing:.2em}
   #loo.flush #flushtxt{animation:ft .9s ease-out}
   @keyframes ft{20%{opacity:1;transform:scale(1.2)}to{opacity:0;transform:scale(1)}}
+  #banner{white-space:nowrap;position:fixed;left:0;right:0;top:12%;text-align:center;font:800 clamp(1.5rem,7vw,2.6rem) Montserrat,sans-serif;color:#e7d450;z-index:30;
+    pointer-events:none;opacity:0;text-shadow:0 4px 20px rgba(0,0,0,.6)}
+  #banner.on{animation:ban 3s ease-out}
+  @keyframes ban{0%{opacity:0;transform:scale(.5)}15%{opacity:1;transform:scale(1.15)}25%{transform:scale(1)}85%{opacity:1}100%{opacity:0}}
+  .conf{position:fixed;top:-1rem;width:.6rem;height:1rem;z-index:29;pointer-events:none;animation:fall linear forwards}
+  @keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
 </style>
 </head>
 <body>
@@ -83,6 +94,7 @@
     <button id="minus">Oh shit, undo 💩</button>
     <div id="status">connecting…</div>
   </main>
+  <div id="banner"></div>
   <div id="loo" aria-hidden="true">
     <svg viewBox="0 0 160 200">
       <defs><clipPath id="bowl"><path d="M25 100 H135 C135 150 110 172 80 172 C50 172 25 150 25 100Z"/></clipPath></defs>
@@ -127,6 +139,16 @@ function pop(e) {
   }
   navigator.vibrate?.(30);
 }
+function celebrate(n){
+  const b=$("banner"); b.textContent="🎉 "+n+" and counting! 🎉"; b.classList.remove("on"); void b.offsetWidth; b.classList.add("on");
+  const cols=["#e7d450","#fff","#38bdf8","#f472b6","#4ade80"];
+  for(let i=0;i<80;i++){
+    const c=document.createElement("i"); c.className="conf";
+    c.style.left=Math.random()*100+"vw"; c.style.background=cols[i%5];
+    c.style.animationDuration=(1.8+Math.random()*1.8)+"s"; c.style.animationDelay=Math.random()*.6+"s";
+    document.body.appendChild(c); setTimeout(()=>c.remove(),4500);
+  }
+}
 let looBusy=false;
 function playLoo(){
   if(looBusy) return; looBusy=true;
@@ -140,7 +162,7 @@ async function refresh() {
     const [a, u] = await Promise.all([get("get", "asked"), get("get", "undone")]);
     const c = $("count"), n = String(a - u);
     const prev = parseInt(c.textContent, 10);
-    if (c.textContent !== n) { c.textContent = n; c.classList.add("bump"); if (prev < a - u) playLoo(); const r=$("ring"); r.classList.remove("pulse"); void r.offsetWidth; r.classList.add("pulse"); $("tally").textContent = tally(a-u); setTimeout(() => c.classList.remove("bump"), 150); }
+    if (c.textContent !== n) { c.textContent = n; c.classList.add("bump"); if (prev < a - u) { playLoo(); const m = Math.floor((a - u) / 5) * 5; if (m > 0 && m > Math.floor(prev / 5) * 5) setTimeout(() => celebrate(m), 2000); } const r=$("ring"); r.classList.remove("pulse"); void r.offsetWidth; r.classList.add("pulse"); $("tally").textContent = tally(a-u); setTimeout(() => c.classList.remove("bump"), 150); }
     $("status").textContent = "synced " + new Date().toLocaleTimeString();
   } catch (e) { $("status").textContent = "offline – retrying…"; }
 }
@@ -148,12 +170,19 @@ async function hit(key) {
   try { await get("hit", key); } catch (e) {}
   refresh();
 }
-$("plus").onclick = e => { pop(e); hit("asked"); };
+let lastTap = 0;
+$("plus").onclick = e => {
+  const now = Date.now();
+  if (now - lastTap < 1000) return;   // debounce: ignore taps within 1s
+  lastTap = now;
+  pop(e); hit("asked");
+};
 $("minus").onclick = () => hit("undone");
 refresh();
 // Poll slowly (30-40s, jittered) and only while the tab is visible, to stay under the rate limit.
 (function loop(){ setTimeout(() => { if (!document.hidden) refresh(); loop(); }, 30000 + Math.random() * 10000); })();
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+try { navigator.serviceWorker?.register("sw.js"); } catch (e) {}
 </script>
 </body>
 </html>
