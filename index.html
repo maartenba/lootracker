@@ -33,6 +33,7 @@
     background:#e7d450;box-shadow:0 8px 24px rgba(231,212,80,.35)}
   #plus:hover{filter:brightness(1.08)}
   #minus{margin-top:.8rem;padding:.6rem 1.2rem;border-radius:999px;font-size:.9rem;color:#fff;background:rgba(255,255,255,.12)}
+  #minus:disabled{opacity:.35;cursor:default}
   #minus:hover{background:rgba(255,255,255,.2)}
   #status{opacity:.5;font-size:.8rem;margin-top:1.4rem}
   #status::before{content:"";display:inline-block;width:.5rem;height:.5rem;border-radius:50%;background:#4ade80;margin-right:.4rem}
@@ -53,7 +54,7 @@
   #tally{min-height:1.6rem;margin-top:.4rem;opacity:.7;letter-spacing:.15em;word-break:break-all}
   .pop{position:fixed;pointer-events:none;font-size:1.8rem;animation:rise 1s ease-out forwards;z-index:9}
   @keyframes rise{to{transform:translate(var(--x),-9rem) rotate(var(--r));opacity:0}}
-  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important} #banner.on{opacity:1}}
   #loo{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:20;opacity:0;
     background:rgba(5,15,74,.55);backdrop-filter:blur(3px);transition:opacity .25s}
   #loo.on{opacity:1}
@@ -169,7 +170,10 @@ const $ = id => document.getElementById(id);
 const get = async (verb, key) => {
   const r = await fetch(`${BASE}/${verb}/${NAMESPACE}/${key}`);
   if (r.status === 404) return 0;           // not created yet
-  return (await r.json()).value ?? 0;
+  if (!r.ok) throw new Error("HTTP " + r.status); // e.g. 429 rate limit: never treat as 0
+  const v = (await r.json()).value;
+  if (typeof v !== "number") throw new Error("bad response");
+  return v;
 };
 // tally marks: groups of 5 shown as 𝍷 style "||||/" -> use simple strike groups
 const tally = n => n<=0 ? "" : "卌 ".repeat(Math.min(Math.floor(n/5),12)) + "|".repeat(n%5) + (n>60?" …":"");
@@ -191,7 +195,7 @@ const names=[["👻","Ghost drop"],["🚽","Porcelain pilgrimage"],["💨","Code
 
 function celebrate(n){
   const [em,txt]=names[(n/STEP-1)%names.length];
-  const b=$("banner"); b.innerHTML=em+" "+txt+"!<small>"+n+" asked so far</small>"; b.classList.remove("on"); void b.offsetWidth; b.classList.add("on");
+  const b=$("banner"); b.innerHTML=em+" "+txt+"!<small>"+n+" asked so far</small>"; b.classList.remove("on"); void b.offsetWidth; b.classList.add("on"); setTimeout(() => b.classList.remove("on"), 3100);
   const cols=["#e7d450","#fff","#38bdf8","#f472b6","#4ade80"];
   for(let i=0;i<80;i++){
     const c=document.createElement("i"); c.className="conf";
@@ -235,18 +239,36 @@ function tick() {
   $("last").textContent = "🕒 Last request " + (s < 10 ? "just now" : s < 60 ? s + "s ago" : s < 3600 ? Math.floor(s / 60) + " min ago" : Math.floor(s / 3600) + "h " + Math.floor(s % 3600 / 60) + "m ago");
 }
 setInterval(tick, 5000); tick();
+let refreshing = false, again = false, backoffUntil = 0;
 async function refresh() {
+  if (refreshing) { again = true; return; }          // one at a time; rerun once afterwards
+  if (Date.now() < backoffUntil) return;              // cooling down after a rate limit
+  refreshing = true;
   try {
     const [a, u] = await Promise.all([get("get", "asked"), get("get", "undone")]);
-    const c = $("count"), n = String(a - u);
+    const total = Math.max(0, a - u);
+    const c = $("count"), n = String(total);
     const prev = parseInt(c.textContent, 10);
-    if (c.textContent !== n) { c.textContent = n; c.classList.add("bump"); if (prev < a - u) { playLoo(); markLast(); const m = Math.floor((a - u) / STEP) * STEP; if (m > 0 && m > Math.floor(prev / STEP) * STEP) setTimeout(() => celebrate(m), 2000); } const r=$("ring"); r.classList.remove("pulse"); void r.offsetWidth; r.classList.add("pulse"); $("tally").textContent = tally(a-u); setTimeout(() => c.classList.remove("bump"), 150); }
-    renderShelf(a - u, prev < a - u);
+    const unlocked = prev >= 0 && Math.floor(total / STEP) > Math.floor(prev / STEP);
+    if (c.textContent !== n) {
+      c.textContent = n; c.classList.add("bump");
+      if (prev < total) { playLoo(); markLast(); if (unlocked) setTimeout(() => celebrate(Math.floor(total / STEP) * STEP), 2000); }
+      const r = $("ring"); r.classList.remove("pulse"); void r.offsetWidth; r.classList.add("pulse");
+      $("tally").textContent = tally(total); setTimeout(() => c.classList.remove("bump"), 150);
+    }
+    renderShelf(total, unlocked);
+    $("minus").disabled = total <= 0;
     $("status").textContent = "synced " + new Date().toLocaleTimeString();
-  } catch (e) { $("status").textContent = "offline – retrying…"; }
+  } catch (e) {
+    if (/429/.test(e.message)) backoffUntil = Date.now() + 30000;
+    $("status").textContent = /429/.test(e.message) ? "busy – retrying shortly…" : "offline – retrying…";
+  }
+  refreshing = false;
+  if (again) { again = false; setTimeout(refresh, 1500); }
 }
 async function hit(key) {
-  try { await get("hit", key); } catch (e) {}
+  try { await get("hit", key); }
+  catch (e) { $("status").textContent = "⚠️ tap not sent – check connection and tap again"; return; }
   refresh();
 }
 function ripple(e) {
@@ -263,7 +285,11 @@ $("plus").onclick = e => {
   lastTap = now;
   pop(e); ripple(e); hit("asked");
 };
-$("minus").onclick = () => hit("undone");
+let lastUndo = 0;
+$("minus").onclick = () => {
+  if (Date.now() - lastUndo < 1500 || parseInt($("count").textContent, 10) <= 0) return;  // no rapid/negative undos
+  lastUndo = Date.now(); hit("undone");
+};
 refresh();
 // Poll slowly (30-40s, jittered) and only while the tab is visible, to stay under the rate limit.
 (function loop(){ setTimeout(() => { if (!document.hidden) refresh(); loop(); }, 30000 + Math.random() * 10000); })();
@@ -294,7 +320,7 @@ try {
       const check = () => reg.update().catch(() => {});
       document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
       setInterval(check, 5 * 60 * 1000);          // and every 5 minutes while open
-    });
+    }).catch(() => {});
   }
 } catch (e) {}
 </script>
