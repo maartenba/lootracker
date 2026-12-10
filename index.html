@@ -21,27 +21,32 @@
   <button id="minus">−1 (oops)</button>
   <div id="status">connecting…</div>
 <script>
-// Shared counter via counterapi.dev (no account needed). Everyone using the same
-// NAMESPACE/NAME sees the same count. Change NAMESPACE to something unique to you.
+// Shared counters via abacus.jasoncameron.dev (free, no account/key needed).
+// Everyone using the same NAMESPACE sees the same count. Change it to something unique.
+// Abacus can't decrement, so "undo" hits a second counter; shown count = asked - undone.
 const NAMESPACE = "cloudbrew-2026-loo-tracker";
-const NAME = "where-is-the-loo";
-const BASE = `https://api.counterapi.dev/v1/${NAMESPACE}/${NAME}`;
+const BASE = "https://abacus.jasoncameron.dev";
 const $ = id => document.getElementById(id);
-
-async function call(path) {
+const get = async (verb, key) => {
+  const r = await fetch(`${BASE}/${verb}/${NAMESPACE}/${key}`);
+  if (r.status === 404) return 0;           // not created yet
+  return (await r.json()).value ?? 0;
+};
+async function refresh() {
   try {
-    const r = await fetch(BASE + path);
-    const j = await r.json();
-    if (typeof j.count === "number") {
-      $("count").textContent = j.count;
-      $("status").textContent = "synced " + new Date().toLocaleTimeString();
-    }
+    const [a, u] = await Promise.all([get("get", "asked"), get("get", "undone")]);
+    $("count").textContent = a - u;
+    $("status").textContent = "synced " + new Date().toLocaleTimeString();
   } catch (e) { $("status").textContent = "offline – retrying…"; }
 }
-$("plus").onclick = () => call("/up");
-$("minus").onclick = () => call("/down");
-call("/");              // first read (counter is created on first +1)
-setInterval(() => call("/"), 5000); // keep team views in sync
+async function hit(key) {
+  try { await get("hit", key); } catch (e) {}
+  refresh();
+}
+$("plus").onclick = () => hit("asked");
+$("minus").onclick = () => hit("undone");
+refresh();
+setInterval(refresh, 5000); // keep team views in sync
 </script>
 </body>
 </html>
