@@ -8,6 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#091b68">
+<script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Loo Tracker">
 <title>CloudBrew Loo Tracker</title>
@@ -84,17 +85,55 @@
   @keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
   #install{display:none;margin-top:1rem;padding:.6rem 1.2rem;border-radius:999px;font-size:.85rem;color:#e7d450;background:transparent;border:1px solid rgba(231,212,80,.5)}
   #iosHint{display:none;margin-top:1rem;font-size:.8rem;opacity:.7}
+  /* badge shelf */
+  #shelfwrap{margin-top:1.2rem}
+  #shelftitle{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;opacity:.6;margin-bottom:.5rem}
+  #shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(2.4rem,1fr));gap:.35rem}
+  .badge{font-size:1.4rem;line-height:2.4rem;height:2.4rem;border-radius:.7rem;background:rgba(255,255,255,.07);cursor:default}
+  .badge.locked{filter:grayscale(1) brightness(0);opacity:.25}
+  .badge.on{background:rgba(231,212,80,.18);box-shadow:inset 0 0 0 1px rgba(231,212,80,.5)}
+  .badge.new{animation:badgein .8s cubic-bezier(.2,1.6,.4,1)}
+  @keyframes badgein{from{transform:scale(0) rotate(-90deg)}}
+  #badgename{min-height:1.2rem;font-size:.8rem;margin-top:.5rem;opacity:.8}
+  /* button feel */
+  #plus{box-shadow:0 6px 0 #b9a62a,0 14px 24px rgba(231,212,80,.3);transition:transform .08s,box-shadow .08s,filter .2s}
+  #plus:active{transform:translateY(5px) scale(.99);box-shadow:0 1px 0 #b9a62a,0 4px 10px rgba(231,212,80,.3)}
+  #plus .label{position:relative;z-index:2}
+  .ripple{position:absolute;border-radius:50%;background:rgba(5,15,74,.25);transform:scale(0);animation:rip .6s ease-out forwards;pointer-events:none}
+  @keyframes rip{to{transform:scale(1);opacity:0}}
+  #cool{position:absolute;left:0;bottom:0;height:.35rem;width:0;background:rgba(5,15,74,.35);z-index:1}
+  #cool.run{animation:cool 1s linear}
+  @keyframes cool{from{width:100%}to{width:0}}
+  /* last asked + theme toggle */
+  #last{font-size:.8rem;opacity:.75;margin-top:.9rem}
+  #theme{position:absolute;top:1rem;right:1rem;width:2.4rem;height:2.4rem;padding:0;border-radius:50%;font-size:1.1rem;background:rgba(255,255,255,.12)}
+  /* light theme */
+  html[data-theme=light] body{color:#091b68;background:radial-gradient(circle at 20% 0,#fff6c2 0,transparent 55%),linear-gradient(160deg,#f4f7ff,#dfe8ff 60%,#c9d6ff)}
+  html[data-theme=light] body::before{background:#e7d450;opacity:.35}
+  html[data-theme=light] body::after{background:#2a4bd7;opacity:.15}
+  html[data-theme=light] .card{background:rgba(255,255,255,.7);border-color:rgba(9,27,104,.12);box-shadow:0 20px 60px rgba(9,27,104,.18)}
+  html[data-theme=light] #count{color:#091b68}
+  html[data-theme=light] .ring{border-color:rgba(9,27,104,.3);background:radial-gradient(circle,rgba(231,212,80,.3),transparent 70%)}
+  html[data-theme=light] #minus,html[data-theme=light] #theme{color:#091b68;background:rgba(9,27,104,.08)}
+  html[data-theme=light] .badge{background:rgba(9,27,104,.06)}
+  html[data-theme=light] .badge.on{background:rgba(231,212,80,.35);box-shadow:inset 0 0 0 1px #b9a62a}
+  html[data-theme=light] #install{color:#091b68;border-color:rgba(9,27,104,.4)}
+  html[data-theme=light] #banner{color:#091b68;text-shadow:0 2px 12px rgba(255,255,255,.9)}
+  html[data-theme=light] #banner small{color:#091b68}
 </style>
 </head>
 <body>
   <main class="card">
+    <button id="theme" aria-label="Toggle light/dark">🌙</button>
     <img class="logo" src="logo.svg" alt="CloudBrew">
     <h1>"Where is the loo?"</h1>
     <div class="sub">CloudBrew request counter</div>
     <div class="ring" id="ring"><div id="count">…</div></div>
     <div id="tally"></div>
-    <button id="plus">+1 Asked again!</button>
-    <button id="minus">Oh shit, undo 💩</button>
+    <button id="plus"><span id="cool"></span><span class="label">+1 Asked again!</span></button>
+    <div id="last">Waiting for the next request…</div>
+    <div id="shelfwrap"><div id="shelftitle">🏅 Achievements <span id="round"></span></div><div id="shelf"></div><div id="badgename"></div></div>
+    <button id="minus" style="margin-top:1.2rem">Oh shit, undo 💩</button>
     <button id="install">📲 Install app</button>
     <div id="iosHint">📲 To install: tap <b>Share</b> → <b>Add to Home Screen</b></div>
     <div id="status">connecting…</div>
@@ -145,11 +184,12 @@ function pop(e) {
   navigator.vibrate?.(30);
 }
 const STEP = 3; // achievement every N requests
+const names=[["👻","Ghost drop"],["🚽","Porcelain pilgrimage"],["💨","Code brown alert"],["🧻","Roll call"],["🌊","Flush hour"],
+  ["🏃","Gotta go!"],["👑","Throne room rush"],["💩","Number two on the list"],["🚨","Bladder emergency"],["🎺","Trumpet voluntary"],
+  ["🕵️","Loo detective on duty"],["🐢","Turtle head lookout"],["🧼","Wash your hands!"],["🛁","Plumber's nightmare"],["🏆","Loo legend"],
+  ["🔔","Toilet paper shortage"],["🎯","Perfect aim"],["🚿","Bidet bonanza"],["🦆","Rubber duck rescue"],["🔑","Occupied sign"]];
+
 function celebrate(n){
-  const names=[["👻","Ghost drop"],["🚽","Porcelain pilgrimage"],["💨","Code brown alert"],["🧻","Roll call"],["🌊","Flush hour"],
-    ["🏃","Gotta go!"],["👑","Throne room rush"],["💩","Number two on the list"],["🚨","Bladder emergency"],["🎺","Trumpet voluntary"],
-    ["🕵️","Loo detective on duty"],["🐢","Turtle head lookout"],["🧼","Wash your hands!"],["🛁","Plumber's nightmare"],["🏆","Loo legend"],
-    ["🔔","Toilet paper shortage"],["🎯","Perfect aim"],["🚿","Bidet bonanza"],["🦆","Rubber duck rescue"],["🔑","Occupied sign"]];
   const [em,txt]=names[(n/STEP-1)%names.length];
   const b=$("banner"); b.innerHTML=em+" "+txt+"!<small>"+n+" asked so far</small>"; b.classList.remove("on"); void b.offsetWidth; b.classList.add("on");
   const cols=["#e7d450","#fff","#38bdf8","#f472b6","#4ade80"];
@@ -168,12 +208,40 @@ function playLoo(){
   setTimeout(()=>{l.classList.remove("fill");l.classList.add("flush")},1600);
   setTimeout(()=>{l.className=""; looBusy=false},2800);
 }
+function renderShelf(count, justUnlocked) {
+  const k = Math.floor(count / STEP);                  // achievements earned in total
+  const cycle = k > 0 ? Math.floor((k - 1) / names.length) : 0;
+  const unlocked = k === 0 ? 0 : ((k - 1) % names.length) + 1;
+  const shelf = $("shelf");
+  if (!shelf.children.length) names.forEach(([em, txt]) => {
+    const d = document.createElement("div"); d.className = "badge locked"; d.textContent = em; d.dataset.name = txt;
+    d.onclick = () => { $("badgename").textContent = d.classList.contains("locked") ? "🔒 ???" : d.textContent + " " + d.dataset.name; };
+    shelf.appendChild(d);
+  });
+  [...shelf.children].forEach((d, i) => {
+    const on = i < unlocked;
+    d.classList.toggle("locked", !on); d.classList.toggle("on", on);
+    if (on && justUnlocked && i === unlocked - 1) { d.classList.remove("new"); void d.offsetWidth; d.classList.add("new"); }
+  });
+  $("round").textContent = cycle > 0 ? "· round " + (cycle + 1) : "· " + unlocked + "/" + names.length;
+}
+// "last request" ticker (as seen on this device)
+let lastAt = null;
+try { lastAt = parseInt(localStorage.getItem("lastAt")) || null; } catch (e) {}
+function markLast() { lastAt = Date.now(); try { localStorage.setItem("lastAt", lastAt); } catch (e) {} tick(); }
+function tick() {
+  if (!lastAt) return;
+  const s = Math.max(0, Math.floor((Date.now() - lastAt) / 1000));
+  $("last").textContent = "🕒 Last request " + (s < 10 ? "just now" : s < 60 ? s + "s ago" : s < 3600 ? Math.floor(s / 60) + " min ago" : Math.floor(s / 3600) + "h " + Math.floor(s % 3600 / 60) + "m ago");
+}
+setInterval(tick, 5000); tick();
 async function refresh() {
   try {
     const [a, u] = await Promise.all([get("get", "asked"), get("get", "undone")]);
     const c = $("count"), n = String(a - u);
     const prev = parseInt(c.textContent, 10);
-    if (c.textContent !== n) { c.textContent = n; c.classList.add("bump"); if (prev < a - u) { playLoo(); const m = Math.floor((a - u) / STEP) * STEP; if (m > 0 && m > Math.floor(prev / STEP) * STEP) setTimeout(() => celebrate(m), 2000); } const r=$("ring"); r.classList.remove("pulse"); void r.offsetWidth; r.classList.add("pulse"); $("tally").textContent = tally(a-u); setTimeout(() => c.classList.remove("bump"), 150); }
+    if (c.textContent !== n) { c.textContent = n; c.classList.add("bump"); if (prev < a - u) { playLoo(); markLast(); const m = Math.floor((a - u) / STEP) * STEP; if (m > 0 && m > Math.floor(prev / STEP) * STEP) setTimeout(() => celebrate(m), 2000); } const r=$("ring"); r.classList.remove("pulse"); void r.offsetWidth; r.classList.add("pulse"); $("tally").textContent = tally(a-u); setTimeout(() => c.classList.remove("bump"), 150); }
+    renderShelf(a - u, prev < a - u);
     $("status").textContent = "synced " + new Date().toLocaleTimeString();
   } catch (e) { $("status").textContent = "offline – retrying…"; }
 }
@@ -181,18 +249,29 @@ async function hit(key) {
   try { await get("hit", key); } catch (e) {}
   refresh();
 }
+function ripple(e) {
+  const b = $("plus"), r = b.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2;
+  const el = document.createElement("span"); el.className = "ripple";
+  el.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX - r.left - d / 2}px;top:${e.clientY - r.top - d / 2}px`;
+  b.appendChild(el); setTimeout(() => el.remove(), 600);
+  const c = $("cool"); c.classList.remove("run"); void c.offsetWidth; c.classList.add("run");
+}
 let lastTap = 0;
 $("plus").onclick = e => {
   const now = Date.now();
   if (now - lastTap < 1000) return;   // debounce: ignore taps within 1s
   lastTap = now;
-  pop(e); hit("asked");
+  pop(e); ripple(e); hit("asked");
 };
 $("minus").onclick = () => hit("undone");
 refresh();
 // Poll slowly (30-40s, jittered) and only while the tab is visible, to stay under the rate limit.
 (function loop(){ setTimeout(() => { if (!document.hidden) refresh(); loop(); }, 30000 + Math.random() * 10000); })();
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+const root = document.documentElement;
+const setTheme = t => { root.dataset.theme = t; $("theme").textContent = t === "light" ? "☀️" : "🌙"; document.querySelector('meta[name=theme-color]').content = t === "light" ? "#dfe8ff" : "#091b68"; try { localStorage.setItem("theme", t); } catch (e) {} };
+setTheme(root.dataset.theme || "dark");
+$("theme").onclick = () => setTheme(root.dataset.theme === "light" ? "dark" : "light");
 let deferred;
 const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
 addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; if (!standalone) $("install").style.display = "inline-block"; });
